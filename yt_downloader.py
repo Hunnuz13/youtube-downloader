@@ -14,11 +14,17 @@ the `downloader` package (see downloader/__init__.py for how it is organised).
 """
 
 import importlib.util
+import sys
 
 REQUIRED = {"customtkinter": "customtkinter", "yt_dlp": "yt-dlp"}  # module -> pip name
 
 
 def main() -> None:
+    if "--self-test" in sys.argv:  # used to check packaged builds; see downloader/selftest.py
+        from downloader.selftest import run
+
+        sys.exit(run(sys.argv[sys.argv.index("--self-test") + 1:]))
+
     missing = [pip for module, pip in REQUIRED.items() if importlib.util.find_spec(module) is None]
     if missing:
         import tkinter as tk

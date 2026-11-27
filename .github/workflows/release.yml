@@ -1,0 +1,81 @@
+# Builds the Windows .exe and the macOS app, checks them, and publishes them.
+#
+#   git tag v1.0.0 && git push origin v1.0.0    -> builds and creates a GitHub Release
+#   Actions tab -> "Build apps" -> Run workflow  -> builds only (download from the run page)
+
+name: Build apps
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write  # needed to create the release
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]  # macos-latest = Apple Silicon
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install packages
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build
+        run: python build.py
+
+      # Offline checks only: YouTube often blocks downloads from CI servers.
+      - name: Self-test (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          "dist/YouTube Downloader.app/Contents/MacOS/YouTube Downloader" --self-test selftest.txt
+          cat selftest.txt
+
+      - name: Self-test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "release\YouTube-Downloader-Windows.exe" `
+                 -ArgumentList "--self-test", "selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          exit $p.ExitCode
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ runner.os }}
+          path: release/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "YouTube Downloader $GITHUB_REF_NAME" \
+            --notes "**Windows:** download \`YouTube-Downloader-Windows.exe\` and double-click it.
+          **macOS (Apple Silicon):** download \`YouTube-Downloader-macOS.zip\`, unzip it and move **YouTube Downloader** to Applications.
+
+          The apps are not signed, so Windows and macOS show a warning the first time. See the README for how to open them."

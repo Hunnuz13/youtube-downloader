@@ -13,3 +13,10 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Build output (python build.py)
+build/
+dist/
+release/
+*.spec
+selftest.txt
