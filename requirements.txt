@@ -1,0 +1,5 @@
+# Packages the app needs. Install with:  pip install -r requirements.txt
+# Needs Python 3.11 or newer. Full setup steps for macOS / Windows / Linux: README.md
+yt-dlp
+imageio-ffmpeg
+customtkinter

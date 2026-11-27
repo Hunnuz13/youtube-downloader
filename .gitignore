@@ -1,0 +1,15 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Unfinished downloads, if the app is pointed at this folder
+*.part
+*.ytdl
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
